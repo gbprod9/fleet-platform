@@ -41,6 +41,28 @@ Captures à venir — elles seront ajoutées ici.
 - **Archive prête à installer** : `fleet-platform-v8.zip` à la racine du dépôt — dézipper, puis
   `sudo ./install.sh --http-direct`.
 
+## Version Windows
+
+La même application, en un seul fichier `fleet-platform.exe` : double-cliquer
+dessus démarre l'app en local et ouvre le navigateur. Aucun internet requis,
+aucun serveur à installer. Les données (base SQLite, photos) vivent dans un
+dossier `data` à côté de l'exécutable ; remplacer l'exe par une nouvelle
+version conserve les données.
+
+- **Obtenir l'exécutable** : onglet **Actions** du dépôt → workflow
+  **Build Windows** → dernier lancement réussi → **Artifacts** →
+  `fleet-platform-windows` (ou directement dans les **Releases** quand une
+  Release est publiée, l'exe y est attaché automatiquement).
+- **Construire soi-même** : sur Windows avec Python 3.12,
+  double-cliquer sur `windows\build-windows.bat` (sortie :
+  `dist\fleet-platform.exe`).
+- **Premier lancement** : un compte admin est créé, l'identifiant (`admin`)
+  et le mot de passe temporaire s'affichent dans la console et sont aussi
+  écrits dans `premier-lancement-mot-de-passe.txt` ; le mot de passe doit
+  être changé à la première connexion.
+- **Détails** : voir `windows/README.md` (sauvegarde, mise à jour, options
+  `--port`, `--data-dir`, `--no-browser`).
+
 ## Nouveautés
 
 **2.4.0** — photos dans le formulaire « Nouvelle intervention » (et en modification) pour
