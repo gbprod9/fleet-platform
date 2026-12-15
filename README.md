@@ -30,7 +30,6 @@ Dans ta config cloudflared, ajoute :
   service: http://<IP-DE-TA-LXC>:8000
 ```
 
-C'est l'IP de la LXC, pas 127.0.0.1 — comme tu me l'as dit.
 
 **5. Connecte-toi**
 Va sur ton domaine, logue-toi avec l'admin et le mot de passe temporaire. Première connexion : nouveau mot de passe obligatoire, puis configure la 2FA — tu peux maintenant scanner le code QR.
@@ -38,4 +37,4 @@ Va sur ton domaine, logue-toi avec l'admin et le mot de passe temporaire. Premi�
 **6. Importe tes données**
 Dans l'app : Utilisateurs > Importer (CSV), puis Véhicules > Importer (CSV). Fais un aperçu (`dry run`) avant l'import pour vrai.
 
-Si tout roule dans le LXC de test, tu refais les mêmes étapes dans ton LXC de prod. Et si l'installateur bloque quelque part, copie-moi le message d'erreur — je regarde ça avec toi.
+
