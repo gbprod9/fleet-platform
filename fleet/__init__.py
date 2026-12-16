@@ -10,7 +10,7 @@ from . import pep_templates
 from . import permissions, security
 from .http import register_error_handlers
 
-__version__ = "2.4.0"
+__version__ = "2.4.1"
 
 
 def create_app(overrides=None):

@@ -13,6 +13,17 @@ import secrets
 from flask import current_app, g, request, send_file
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+# Les photos iPhone sont en HEIC/HEIF par défaut : sans cet ouvreur, Pillow ne peut
+# pas les ouvrir et les rejette. Enregistré une seule fois à l'import (ce module
+# est aussi utilisé par les photos de véhicule et du PEP). Si pillow-heif est
+# absent, l'import échoue silencieusement et l'app garde son comportement d'avant.
+try:
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+except ImportError:
+    pass
+
 from . import bp
 from .repairs import can_attach, can_edit, fetch
 from .. import audit
@@ -24,6 +35,9 @@ from ..http import ApiError
 Image.MAX_IMAGE_PIXELS = 60_000_000
 MAX_PER_REPAIR = 40
 MAX_SIDE, THUMB_SIDE = 2560, 360
+# Formats acceptés : JPEG, PNG, WebP, HEIC/HEIF (photos iPhone) et AVIF (décodé
+# par pillow-heif quand il est installé). Tout est réencodé en JPEG ensuite.
+IMAGE_FORMATS = ("JPEG", "PNG", "WEBP", "HEIF", "AVIF")
 
 
 def _path(name):
@@ -68,13 +82,13 @@ def _jpeg(im, side, quality):
 def _process_image(data):
     try:
         im = Image.open(io.BytesIO(data))
-        if im.format not in ("JPEG", "PNG", "WEBP"):
-            raise ApiError("Format d'image non pris en charge (JPEG, PNG ou WebP).", 415)
+        if im.format not in IMAGE_FORMATS:
+            raise ApiError("Format d'image non pris en charge (JPEG, PNG, WebP ou HEIC).", 415)
         im.load()
     except ApiError:
         raise
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError, SyntaxError):
-        raise ApiError("Fichier non reconnu : image JPEG, PNG ou WebP, ou document PDF attendu.", 415)
+        raise ApiError("Fichier non reconnu : image JPEG, PNG, WebP ou HEIC, ou document PDF attendu.", 415)
     im = ImageOps.exif_transpose(im)
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA")

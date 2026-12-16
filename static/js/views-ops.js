@@ -188,7 +188,7 @@
       <label>Statut<select name="status">${F.opts(LB.vStatus, v.status || "active")}</select></label>
       <label>Kilométrage<input name="odometer_km" type="number" min="0" step="0.1" value="${esc(v.odometer_km ?? 0)}" ${canOdo ? "" : "disabled"}></label>
       <label>Identifiant d'appareil Geotab<input name="geotab_device_id" maxlength="60" placeholder="ex. b12" value="${esc(v.geotab_device_id)}"></label>
-      <label class="full">Photo du véhicule (facultatif)<input type="file" id="vphoto" accept="image/jpeg,image/png,image/webp"></label>
+      <label class="full">Photo du véhicule (facultatif)<input type="file" id="vphoto" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"></label>
       <label class="full">Notes<textarea name="notes" maxlength="1000">${esc(v.notes)}</textarea></label></div>`;
   }
   const vehPayload = d => {
@@ -419,7 +419,7 @@
           <div class="meta"><span title="${esc(a.uploaded_by_name || "")}">${esc((a.uploaded_by_name || "").split(" ")[0])}</span>${canDel ? `<button type="button" class="link-btn" data-act="att-delete" data-id="${a.id}" data-repair="${r.id}">Retirer</button>` : ""}</div></div>`;
       }).join("")}</div>` : `<p class="muted">Aucun fichier.</p>`}
       ${upOk ? `<div style="margin-top:14px"><label>Ajouter des fichiers (JPEG, PNG, WebP${F.can("attachment.upload_document") ? " ou PDF" : ""}, ${me.max_upload_mb} Mo max chacun)
-        <input type="file" id="upfile" multiple accept="image/jpeg,image/png,image/webp${F.can("attachment.upload_document") ? ",application/pdf" : ""}"></label>
+        <input type="file" id="upfile" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif${F.can("attachment.upload_document") ? ",application/pdf" : ""}"></label>
         <button type="button" class="btn secondary sm" data-act="att-upload" data-id="${r.id}">Téléverser</button></div>` : ""}` : ""}` });
     return form;
   }
@@ -491,7 +491,7 @@
       ${showCost ? `<label>Main-d'oeuvre (${esc(F.state.me.currency)})<input type="number" name="labor_cost" min="0" step="0.01" value="${esc(r.labor_cost ?? 0)}"></label>
         <label>Pièces (${esc(F.state.me.currency)})<input type="number" name="parts_cost" min="0" step="0.01" value="${esc(r.parts_cost ?? 0)}"></label>` : ""}
       ${plans.length ? `<label class="full">Plan d'entretien concerné<select name="plan_id"><option value="">Aucun</option>${plans.map(p => `<option value="${p.id}" ${p.id === r.plan_id ? "selected" : ""}>${esc(p.task)}</option>`).join("")}</select></label>` : ""}
-      ${F.canAny("attachment.upload_photo", "attachment.upload_document") ? `<label class="full">Photos (facultatif)<input type="file" id="rfiles" multiple accept="image/jpeg,image/png,image/webp${F.can("attachment.upload_document") ? ",application/pdf" : ""}"></label>` : ""}
+      ${F.canAny("attachment.upload_photo", "attachment.upload_document") ? `<label class="full">Photos (facultatif)<input type="file" id="rfiles" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif${F.can("attachment.upload_document") ? ",application/pdf" : ""}"></label>` : ""}
     </div>`;
     const form = F.modal.open({ title: edit ? "Modifier l'intervention" : "Nouvelle intervention", wide: true, body, submit: edit ? "Enregistrer" : "Créer", onSubmit: async d => {
       const p = { ...d, vehicle_id: num(d.vehicle_id), odometer_km: num(d.odometer_km), mechanic_id: num(d.mechanic_id), plan_id: num(d.plan_id) };
@@ -515,7 +515,7 @@
   F.acts["repair-report"] = () => F.modal.open({ title: "Signaler un problème", submit: "Envoyer le signalement", body: `
     <label>Problème constaté<input name="title" required maxlength="150" placeholder="ex. Bruit anormal au freinage"></label>
     <label>Détails<textarea name="description" maxlength="2000"></textarea></label>
-    <label>Photos (facultatif)<input type="file" id="rfiles" multiple accept="image/jpeg,image/png,image/webp"></label>`, onSubmit: async d => {
+    <label>Photos (facultatif)<input type="file" id="rfiles" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"></label>`, onSubmit: async d => {
     const r = await F.api("/repairs/report", "POST", { title: d.title, description: d.description });
     let sent = 0;
     for (const f of ($("#rfiles") || { files: [] }).files) {
@@ -618,7 +618,7 @@
       <label class="full">Notes générales<textarea name="notes" maxlength="2000">${esc(inspection ? inspection.notes : "")}</textarea></label>
       <div class="full small muted">Changer de catégorie recharge la liste de vérification (les points déjà cochés sont perdus).</div>
       <div class="full" id="pep-items">${pepItemsHTML(template.sections, existing)}</div>
-      ${F.can("attachment.upload_photo") ? `<label class="full">Photos (facultatif)<input type="file" id="pfiles" multiple accept="image/jpeg,image/png,image/webp"></label>` : ""}
+      ${F.can("attachment.upload_photo") ? `<label class="full">Photos (facultatif)<input type="file" id="pfiles" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"></label>` : ""}
     </div>`;
     const form = F.modal.open({ title: edit ? "Modifier l'inspection PEP" : "Nouvelle inspection PEP", wide: true, body, submit: edit ? "Enregistrer" : "Créer", onSubmit: async d => {
       const items = [];
@@ -676,7 +676,7 @@
       ${att.length ? `<div class="thumbs">${att.map(a => `<div class="thumb"><a target="_blank" rel="noopener" href="/api/v1/attachments/${a.id}/file"><img loading="lazy" alt="${esc(a.original_name || "Photo")}" src="/api/v1/attachments/${a.id}/thumb"></a>
           <div class="meta"><span title="${esc(a.uploaded_by_name || "")}">${esc((a.uploaded_by_name || "").split(" ")[0])}</span>${F.can("attachment.delete_any") || (F.can("attachment.delete_own") && a.uploaded_by === me.id) ? `<button type="button" class="link-btn" data-act="pep-att-delete" data-id="${a.id}" data-pep="${p.id}">Retirer</button>` : ""}</div></div>`).join("")}</div>` : `<p class="muted">Aucune photo.</p>`}
       ${upOk ? `<div style="margin-top:14px"><label>Ajouter des photos (JPEG, PNG, WebP, ${me.max_upload_mb} Mo max chacune)
-        <input type="file" id="upfile-pep" multiple accept="image/jpeg,image/png,image/webp"></label>
+        <input type="file" id="upfile-pep" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif"></label>
         <button type="button" class="btn secondary sm" data-act="pep-upload" data-id="${p.id}">Téléverser</button></div>` : ""}` : ""}` });
     return form;
   });

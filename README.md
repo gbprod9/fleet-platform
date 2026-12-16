@@ -65,7 +65,7 @@ version conserve les données.
 
 ## Nouveautés
 
-**2.4.0** — photos dans le formulaire « Nouvelle intervention » (et en modification) pour
+**2.4.1** — les photos iPhone au format HEIC sont désormais acceptées (interventions, photo de véhicule, PEP) : elles sont converties en JPEG comme les autres formats, avec les métadonnées EXIF retirées. Nouveautés 2.4.0 : photos dans le formulaire « Nouvelle intervention » (et en modification) pour
 mécanicien, gérant et administrateur, avec téléversement après la création ; photo de profil sur la
 fiche de chaque véhicule (affichée en haut de la fiche et en miniature dans la liste, remplaçable ou
 retirable) ; inspections PEP remplissables dans l'application (listes de vérification SAAQ par

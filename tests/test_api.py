@@ -69,6 +69,37 @@ def jpeg(size=(800, 600), exif=False):
     return buf.getvalue()
 
 
+try:
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+    HAVE_HEIF = True
+except ImportError:
+    HAVE_HEIF = False
+
+
+def heic(size=(800, 600), exif=False):
+    """Vrai fichier HEIC (photos iPhone), avec EXIF si demandé."""
+    im = Image.new("RGB", size, (30, 120, 200))
+    buf = io.BytesIO()
+    if exif:
+        ex = Image.Exif()
+        ex[0x010F] = "Apple"
+        ex[0x0110] = "iPhone 15"
+        ex[0x0132] = "2026:12:16 22:10:00"
+        im.save(buf, "HEIF", exif=ex)
+    else:
+        im.save(buf, "HEIF")
+    return buf.getvalue()
+
+
+def avif(size=(800, 600)):
+    im = Image.new("RGB", size, (10, 200, 90))
+    buf = io.BytesIO()
+    im.save(buf, "AVIF")
+    return buf.getvalue()
+
+
 def upload(client, rid, data, name="photo.jpg"):
     return client.post(f"/api/v1/repairs/{rid}/attachments", headers=H,
                        data={"file": (io.BytesIO(data), name)}, content_type="multipart/form-data")
@@ -496,6 +527,34 @@ class TestAttachments(Base):
         req(self.mgr, "post", f"/repairs/{rid}/validate")
         self.assertEqual(upload(self.meca1, rid, jpeg()).status_code, 403)
 
+    @unittest.skipUnless(HAVE_HEIF, "pillow-heif non installé")
+    def test_heic_upload_accepted(self):
+        # Cas exact de Gino : photo iPhone HEIC, avec EXIF Apple
+        rid = self.new_repair(self.meca1, self.mtl_vehicle)
+        r = upload(self.meca1, rid, heic((4000, 3000), exif=True), "IMG_2696.heic")
+        self.assertEqual(r.status_code, 201, r.get_json())
+        aid = r.get_json()["id"]
+        f = req(self.meca1, "get", f"/attachments/{aid}/file")
+        self.assertEqual(f.mimetype, "image/jpeg")
+        self.assertTrue(f.data[:3] == b"\xff\xd8\xff")  # servi en JPEG
+        self.assertNotIn(b"Exif", f.data)  # métadonnées retirées (dont GPS)
+        img = Image.open(io.BytesIO(f.data))
+        self.assertLessEqual(max(img.size), 2560)
+        self.assertEqual(len(img.getexif()), 0)
+        t = req(self.meca1, "get", f"/attachments/{aid}/thumb")
+        self.assertEqual(t.status_code, 200)
+        self.assertLessEqual(max(Image.open(io.BytesIO(t.data)).size), 360)
+        # Même photo avec une extension .jpeg (nom affiché par l'iPhone de Gino)
+        r = upload(self.meca1, rid, heic((800, 600)), "IMG_2696.jpeg")
+        self.assertEqual(r.status_code, 201, r.get_json())
+        # AVIF (décodé par pillow-heif) accepté aussi
+        r = upload(self.meca1, rid, avif(), "photo.avif")
+        self.assertEqual(r.status_code, 201, r.get_json())
+        # Un fichier non image est toujours rejeté, avec le message à jour
+        r = upload(self.meca1, rid, b"ceci n'est pas une image", "x.jpg")
+        self.assertEqual(r.status_code, 415)
+        self.assertIn("HEIC", r.get_json()["error"])
+
 
 class TestReports(Base):
     def test_cost_report_matches_export(self):
@@ -788,6 +847,19 @@ class TestVehiclePhoto(Base):
         self.assertEqual(req(self.mgr, "get", f"/vehicles/{vid}/photo").status_code, 404)
         self.assertEqual(req(self.mgr, "delete", f"/vehicles/{vid}/photo").status_code, 404)
 
+    @unittest.skipUnless(HAVE_HEIF, "pillow-heif non installé")
+    def test_vehicle_photo_heic(self):
+        r = req(self.mgr, "post", "/vehicles",
+                {"unit": "t-photo-heic", "kind": "truck", "depot_id": self.depots["Montréal"]})
+        vid = r.get_json()["id"]
+        r = self._upload(self.mgr, vid, heic((4000, 3000), exif=True), "IMG_2697.heic")
+        self.assertEqual(r.status_code, 200, r.get_json())
+        pic = req(self.mgr, "get", f"/vehicles/{vid}/photo")
+        self.assertEqual(pic.mimetype, "image/jpeg")
+        self.assertTrue(pic.data[:3] == b"\xff\xd8\xff")
+        self.assertNotIn(b"Exif", pic.data)
+        self.assertEqual(len(Image.open(io.BytesIO(pic.data)).getexif()), 0)
+
     def test_photo_visible_in_list(self):
         r = req(self.mgr, "post", "/vehicles",
                 {"unit": "t-photo2", "kind": "car", "depot_id": self.depots["Montréal"]})
@@ -874,6 +946,22 @@ class TestPep(Base):
         f = req(self.meca1, "get", f"/attachments/{aid}/file")
         self.assertEqual(f.mimetype, "image/jpeg")
         self.assertEqual(len(Image.open(io.BytesIO(f.data)).getexif()), 0)
+
+    @unittest.skipUnless(HAVE_HEIF, "pillow-heif non installé")
+    def test_pep_photo_heic(self):
+        r = req(self.meca1, "post", f"/vehicles/{self.mtl_vehicle}/pep", {"category": "remorque"})
+        iid = r.get_json()["id"]
+        up = self.admin.post(f"/api/v1/pep/{iid}/attachments", headers=H,
+                             data={"file": (io.BytesIO(heic((1200, 900), exif=True)), "IMG_2696.heic")},
+                             content_type="multipart/form-data")
+        self.assertEqual(up.status_code, 201, up.get_json())
+        detail = req(self.meca1, "get", f"/pep/{iid}").get_json()
+        self.assertEqual(len(detail["attachments"]), 1)
+        aid = detail["attachments"][0]["id"]
+        f = req(self.meca1, "get", f"/attachments/{aid}/file")
+        self.assertEqual(f.mimetype, "image/jpeg")
+        self.assertTrue(f.data[:3] == b"\xff\xd8\xff")
+        self.assertNotIn(b"Exif", f.data)
 
 
 class TestTwoFAOptional(Base):
